@@ -393,7 +393,8 @@ async function imprimir(docs, o = {}) {
   const pa = $('printArea'); pa.style.setProperty('--pw', PR.ancho == 80 ? '72mm' : '48mm');
   pa.innerHTML = docs.map(doc => '<div class="pdoc">' + doc.map(e => { const x = nrm(e); return `<div class="${x.c ? 'c ' : ''}${x.b ? 'b ' : ''}${x.g ? 'g' : ''}">${esc(x.s) || '&nbsp;'}</div>`; }).join('') + '</div>').join('');
   await new Promise(r => setTimeout(r, 30));
-  try { window.print(); } finally { pa.innerHTML = ''; }
+  // se limpia hasta después de imprimir: en iPad y Safari window.print() no espera
+  window.print();
 }
 async function imprimirUI(docs, o) {
   const m = $('dRec').open ? $('rImp') : $('pRes'); m.className = 'note'; m.textContent = o.soloCajon ? 'Abriendo cajón…' : 'Imprimiendo…';
@@ -676,6 +677,7 @@ function render() {
   }
   renderWho(); renderLock();
 }
+addEventListener('afterprint', () => { $('printArea').innerHTML = ''; });
 function status(t) { $('status').textContent = t || ''; }
 let toastT = 0; function aviso(t, ms = 5000) { const e = $('toast'); e.textContent = t; e.hidden = !t; clearTimeout(toastT); if (t && ms) toastT = setTimeout(() => e.hidden = true, ms); }
 
