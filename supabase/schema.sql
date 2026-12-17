@@ -135,6 +135,7 @@ create table if not exists public.ventas (
   metodo text not null check (metodo in ('Efectivo','Tarjeta','Transferencia')),
   recibido numeric, cambio numeric,
   cliente text not null default '',
+  ref text,                                 -- número de transacción (tarjeta)
   anulada boolean not null default false,
   emp_id uuid not null references public.perfiles(id),
   emp jsonb not null,
@@ -142,6 +143,7 @@ create table if not exists public.ventas (
   impreso bigint, reimp bigint
 );
 create index if not exists ventas_dia on public.ventas(dia);
+alter table public.ventas add column if not exists ref text;  -- para bases creadas antes
 
 -- ---------- Órdenes para barra (sin precios: todo el equipo las ve) ----------
 create table if not exists public.ordenes (
@@ -269,13 +271,14 @@ begin
   if t is null then raise exception 'Abre tu turno antes de cobrar.'; end if;
   d := (p->>'dia')::date;
   if abs(d - current_date) > 1 then raise exception 'Fecha inválida.'; end if;
+  if p->>'metodo' = 'Tarjeta' and coalesce(trim(p->>'ref'), '') = '' then raise exception 'Falta el número de transacción de la tarjeta.'; end if;
   perform pg_advisory_xact_lock(hashtext('folio' || d::text));
   select coalesce(max(folio), 0) + 1 into f from public.ventas where dia = d;
   e := public.mi_emp();
-  insert into public.ventas(folio, dia, hora, ts, items, subtotal, desc_pct, descuento, total, metodo, recibido, cambio, cliente, emp_id, emp, turno_id)
+  insert into public.ventas(folio, dia, hora, ts, items, subtotal, desc_pct, descuento, total, metodo, recibido, cambio, cliente, ref, emp_id, emp, turno_id)
   values (f, d, left(p->>'hora', 5), (p->>'ts')::bigint, p->'items', (p->>'subtotal')::numeric, coalesce((p->>'desc_pct')::numeric, 0),
           coalesce((p->>'descuento')::numeric, 0), (p->>'total')::numeric, p->>'metodo', (p->>'recibido')::numeric, (p->>'cambio')::numeric,
-          left(coalesce(p->>'cliente', ''), 60), auth.uid(), e, t)
+          left(coalesce(p->>'cliente', ''), 60), nullif(left(trim(coalesce(p->>'ref', '')), 30), ''), auth.uid(), e, t)
   returning id into v;
   select coalesce(jsonb_agg(i - 'precio'), '[]') into its from jsonb_array_elements(p->'items') i;
   insert into public.ordenes(id, folio, dia, hora, ts, cliente, items)

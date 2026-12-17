@@ -14,7 +14,7 @@ Esto no es solo una pantalla escondida: lo hace cumplir la **base de datos** (re
 
 ## Qué hace
 
-- **Vender**: productos con foto, categorías, tamaños, extras y notas para barra; descuentos; cobro en efectivo (con cambio), tarjeta o transferencia.
+- **Vender**: productos con foto, categorías, tamaños, extras y notas para barra; descuentos; cobro en efectivo (con cambio), tarjeta (con su **número de transacción**, obligatorio) o transferencia.
 - **Barra**: las órdenes cobradas llegan solas (sin precios), con tiempos de espera; se marcan como hechas, listas y entregadas.
 - **Turnos y cortes**: cada cajero abre su turno con un fondo inicial. Los **retiros e ingresos** de efectivo los autoriza un supervisor escribiendo **su** correo y contraseña en la tablet del cajero (la sesión del cajero no cambia). Al cerrar, el cajero cuenta el efectivo sin ver lo esperado. El supervisor ve lo esperado, la diferencia y los movimientos; hace arqueos, aprueba el corte y lo imprime.
 - **Ventas del día**: totales, formas de pago, productos más vendidos y tickets, con filtro por empleado; anular tickets; corte del día.
@@ -99,5 +99,6 @@ js/config.js          ⚙️ Configuración (Supabase y cuentas demo)
 js/db.js              Conexión a Supabase / modo demo
 js/app.js             La app: vender, barra, ventas, turnos, menú, empleados, ajustes, impresión
 supabase/schema.sql   Base de datos, reglas de seguridad y menú de ejemplo
+supabase/actualizacion-*.sql  Cambios para bases creadas antes (se corren una vez)
 ilustraciones/        Dibujos de los productos de ejemplo
 ```

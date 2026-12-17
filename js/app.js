@@ -155,17 +155,19 @@ try { const c = JSON.parse(sessionStorage.getItem(CK)); if (c && Array.isArray(c
 // ---------- cobro ----------
 $('cobrar').onclick = () => {
   if (!miTurno()) { formAbrirTurno('Para cobrar, primero abre tu turno.'); return; }
-  const { tot } = totales(); $('pTot').textContent = money(tot); setMetodo('Efectivo'); $('recibido').value = '';
+  const { tot } = totales(); $('pTot').textContent = money(tot); $('recibido').value = ''; $('ref').value = ''; setMetodo('Efectivo');
   const sug = [...new Set([tot, Math.ceil(tot / 10) * 10, Math.ceil(tot / 50) * 50, Math.ceil(tot / 100) * 100, Math.ceil(tot / 200) * 200, Math.ceil(tot / 500) * 500])].filter(x => x >= tot).slice(0, 5);
   $('quick').innerHTML = sug.map(x => `<button type="button" data-v="${x}">${x === tot ? 'Exacto' : esc(money(x))}</button>`).join('');
   calcCambio(); $('dPago').showModal(); setTimeout(() => $('recibido').focus(), 50);
 };
 $('metodos').onclick = e => { const b = e.target.closest('button'); if (b) setMetodo(b.dataset.m); };
-function setMetodo(m) { S.metodo = m; document.querySelectorAll('#metodos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); $('efe').hidden = m !== 'Efectivo'; calcCambio(); }
+function setMetodo(m) { S.metodo = m; document.querySelectorAll('#metodos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); $('efe').hidden = m !== 'Efectivo'; $('tarj').hidden = m !== 'Tarjeta'; calcCambio(); }
 $('quick').onclick = e => { const b = e.target.closest('button'); if (b) { $('recibido').value = b.dataset.v; calcCambio(); } };
 $('recibido').oninput = calcCambio;
+$('ref').oninput = calcCambio;
 function calcCambio() {
   const { tot } = totales(); const r = Number($('recibido').value); const c = $('cambio');
+  if (S.metodo === 'Tarjeta') { $('pOk').disabled = !$('ref').value.trim(); return; }
   if (S.metodo !== 'Efectivo') { $('pOk').disabled = false; return; }
   if (!$('recibido').value) { c.textContent = 'Captura lo recibido o confirma si es exacto.'; c.className = 'cambio'; $('pOk').disabled = false; return; }
   const d = n2(r - tot); c.textContent = d >= 0 ? 'Cambio: ' + money(d) : 'Faltan ' + money(-d); c.className = 'cambio' + (d < 0 ? ' neg' : ''); $('pOk').disabled = d < 0;
@@ -176,7 +178,8 @@ $('fPago').onsubmit = async e => {
   const rec = S.metodo === 'Efectivo' ? (Number($('recibido').value) || tot) : tot;
   const v = { dia: ymd(now), hora: pad(now.getHours()) + ':' + pad(now.getMinutes()), ts: now.getTime(),
     items: S.cart.map(l => ({ id: l.id, nombre: l.nombre, tam: l.tam || '', extras: l.extras || [], nota: l.nota || '', precio: l.precio, cant: l.cant })),
-    subtotal: sub, desc_pct: pct, descuento: dsc, total: tot, metodo: S.metodo, recibido: rec, cambio: n2(rec - tot), cliente: $('cliente').value.trim() };
+    subtotal: sub, desc_pct: pct, descuento: dsc, total: tot, metodo: S.metodo, recibido: rec, cambio: n2(rec - tot), cliente: $('cliente').value.trim(), ref: S.metodo === 'Tarjeta' ? $('ref').value.trim() : '' };
+  if (S.metodo === 'Tarjeta' && !v.ref) { $('ref').focus(); return; }
   $('pOk').disabled = true;
   let r; try { r = await DB.registrarVenta(v); } catch (err) { status('No se pudo guardar la venta: ' + err.message); aviso('No se pudo guardar la venta: ' + err.message, 8000); $('pOk').disabled = false; return; }
   const venta = { ...v, ...r, anulada: false };
@@ -204,6 +207,7 @@ function docTicket(v) {
   d.push(hr, ln('Subtotal', money(v.subtotal)));
   if (+v.descuento) d.push(ln(`Descuento ${v.desc_pct}%`, '-' + money(v.descuento)));
   d.push({ s: lnw('TOTAL', money(v.total), w / 2), t: ln('TOTAL', money(v.total)), g: 1 }, ln('Pago', v.metodo));
+  if (v.ref) d.push(ln('No. transacción', v.ref));
   if (v.metodo === 'Efectivo') d.push(ln('Recibido', money(v.recibido)), ln('Cambio', money(v.cambio)));
   if (v.anulada) d.push({ s: '*** ANULADO ***', c: 1, b: 1 });
   if (S.cfg.pie) d.push('', { s: S.cfg.pie, c: 1 });
@@ -262,7 +266,7 @@ function renderVentas() {
   const pt = {}; vs.forEach(v => v.items.forEach(i => { pt[i.nombre] = (pt[i.nombre] || 0) + i.cant; }));
   $('ptop').innerHTML = bars(Object.entries(pt).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, v, v + ' u.']));
   const rows = [...base].sort((a, b) => b.ts - a.ts);
-  $('tickets').innerHTML = rows.length ? rows.map(v => `<tr class="${v.anulada ? 'anul' : ''}"><td>#${esc(v.folio)}</td><td>${esc(v.hora)}</td><td>${esc(v.emp ? v.emp.num + ' · ' + v.emp.nombre : '')}</td><td>${esc(v.cliente)}</td><td>${esc(v.items.map(i => i.cant + '× ' + i.nombre + (i.tam ? ' ' + i.tam : '') + (i.extras?.length ? ' (' + i.extras.map(x => x.n).join(', ') + ')' : '')).join(', '))}</td><td>${esc(v.metodo)}</td><td class="num">${esc(money(v.total))}</td><td><button class="lnk" data-ver="${esc(v.id)}">Ver</button>${v.anulada ? '' : `<button class="lnk" data-anu="${esc(v.id)}">Anular</button>`}</td></tr>`).join('') : '<tr><td colspan="8" class="note">No hay tickets este día.</td></tr>';
+  $('tickets').innerHTML = rows.length ? rows.map(v => `<tr class="${v.anulada ? 'anul' : ''}"><td>#${esc(v.folio)}</td><td>${esc(v.hora)}</td><td>${esc(v.emp ? v.emp.num + ' · ' + v.emp.nombre : '')}</td><td>${esc(v.cliente)}</td><td>${esc(v.items.map(i => i.cant + '× ' + i.nombre + (i.tam ? ' ' + i.tam : '') + (i.extras?.length ? ' (' + i.extras.map(x => x.n).join(', ') + ')' : '')).join(', '))}</td><td>${esc(v.metodo)}${v.ref ? '<br><small class="note">Trans. ' + esc(v.ref) + '</small>' : ''}</td><td class="num">${esc(money(v.total))}</td><td><button class="lnk" data-ver="${esc(v.id)}">Ver</button>${v.anulada ? '' : `<button class="lnk" data-anu="${esc(v.id)}">Anular</button>`}</td></tr>`).join('') : '<tr><td colspan="8" class="note">No hay tickets este día.</td></tr>';
 }
 $('tickets').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const v = S.ventas.find(x => x.id === (b.dataset.ver || b.dataset.anu)); if (!v) return;
