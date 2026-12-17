@@ -4,6 +4,10 @@ Punto de venta para cafetería hecho como una sola página web (`index.html`).
 Se usa en tablets y se publica como artefacto de Claude, que le da base de datos
 en la nube, fotos y la app de escritorio para imprimir.
 
+## Imagen
+
+Colores de Terra Café: verde salvia `#8E9A7E`, olivo `#5B6340`, madera `#A47A52`, arena `#D9CFC3`, negro `#232220` y fondo `#ECE8E2`. Títulos en Marcellus y texto en Jost. La carpeta `ilustraciones/` tiene los dibujos de los productos de ejemplo; se reemplazan desde la app con fotos reales (pestaña Menú → + Foto).
+
 ## Qué hace
 
 - **Vender**: productos con foto, categorías, tamaños, extras y notas para barra; descuentos; cobro en efectivo (con cambio), tarjeta o transferencia.
