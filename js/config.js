@@ -8,8 +8,8 @@ window.APP_CONFIG = {
      Pega aquí los datos de tu proyecto (Supabase → Project Settings → API).
      Si los dejas vacíos, la plataforma funciona en MODO DEMO: los datos se
      guardan solo en el navegador del equipo (sirve para probarla). */
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://gouwbcnupeisfigcbepb.supabase.co',
+  supabaseAnonKey: 'sb_publishable_u5LIT4KpP43mxTIVRucuzA_B813lRkU',
 
   /* ---- SOLO MODO DEMO (sin Supabase) ----
      Cuentas de prueba. En modo real cada empleado crea la suya. */
